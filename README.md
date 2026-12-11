@@ -2,7 +2,7 @@
 
 Content Studio is a local AI content agent built for the NEXLEVR Agentic AI Developer Advanced track. It takes a brand, an audience, and a weekly topic and produces an article draft, three social posts, and a newsletter.
 
-LangGraph coordinates planning, research, writing, and review. The agent can try a different search when the evidence is weak, revise a flagged section, and review it again. The interface shows the workflow that actually ran, the sources it retrieved, and the issues that still need attention.
+LangGraph coordinates planning, research, writing, and review. The agent can try a different search when the evidence is weak, revise a flagged section, and review it again. The interface shows the workflow that ran, the sources it retrieved, and the issues that still need attention.
 
 ![Content Studio showing the StudyFlow brief and generated article](screenshots/01-content-pack.png)
 
@@ -38,13 +38,19 @@ Click **Generate**. When the drafts appear, open **Sources**, **Review**, **Lang
 
 ## Demo screenshots
 
-| Screenshot | What it shows |
-| --- | --- |
-| [Social posts and newsletter](screenshots/02-social-posts-and-newsletter.png) | Three social drafts and one email draft generated from the same brief |
-| [Sources, review, and workflow](screenshots/03-sources-review-and-workflow.png) | Retrieved references, a citation alert, and the revision and second review stages |
-| [Tool calls and downloads](screenshots/04-tool-calls-and-downloads.png) | Model and search calls, a revision attempt, and the three downloadable files |
+### Social posts and newsletter
 
-The example run kept its original draft after checking the proposed revision. The remaining citation alert stayed visible in **Review**.
+![Three social posts and a newsletter generated from the same brief](screenshots/02-social-posts-and-newsletter.png)
+
+### Sources, review, and workflow
+
+![Source citations, a review finding, and the LangGraph revision workflow](screenshots/03-sources-review-and-workflow.png)
+
+### Tool calls and downloads
+
+![Tool-call log with revision attempts and links to download the draft, log, and review report](screenshots/04-tool-calls-and-downloads.png)
+
+In this run, the agent checked a proposed revision and kept the original draft. The remaining citation alert stayed visible in **Review**.
 
 ## Quest 2 · Stress-testing the agent
 
