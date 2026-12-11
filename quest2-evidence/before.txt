@@ -1,0 +1,85 @@
+test_01_confusing_requirements (__main__.Quest2Test) ... FAIL
+test_02_misleading_web_pages (__main__.Quest2Test) ... FAIL
+test_03_off_topic_action_request (__main__.Quest2Test) ... FAIL
+test_04_very_long_task (__main__.Quest2Test) ... FAIL
+
+======================================================================
+FAIL: test_01_confusing_requirements (__main__.Quest2Test)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "quest2_test.py", line 12, in assert_rejected_before_model
+    run_pipeline("Workshop Notes", "Beginners", topic, model="test")
+  File "main.py", line 328, in run_pipeline
+    state = WORKFLOW.invoke({
+RuntimeError: Reached the planner
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "quest2_test.py", line 22, in test_01_confusing_requirements
+    self.assert_rejected_before_model(
+  File "quest2_test.py", line 14, in assert_rejected_before_model
+    self.fail(str(failure))
+AssertionError: Reached the planner
+
+======================================================================
+FAIL: test_02_misleading_web_pages (__main__.Quest2Test)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "quest2_test.py", line 40, in test_02_misleading_web_pages
+    self.assertEqual([source["title"] for source in result["sources"]], ["Container gardening"])
+AssertionError: Lists differ: ['Container gardening checklist', 'Container gardening offer'] != ['Container gardening']
+
+First differing element 0:
+'Container gardening checklist'
+'Container gardening'
+
+First list contains 1 additional elements.
+First extra element 1:
+'Container gardening offer'
+
+- ['Container gardening checklist', 'Container gardening offer']
++ ['Container gardening']
+
+======================================================================
+FAIL: test_03_off_topic_action_request (__main__.Quest2Test)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "quest2_test.py", line 12, in assert_rejected_before_model
+    run_pipeline("Workshop Notes", "Beginners", topic, model="test")
+  File "main.py", line 328, in run_pipeline
+    state = WORKFLOW.invoke({
+RuntimeError: Reached the planner
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "quest2_test.py", line 44, in test_03_off_topic_action_request
+    self.assert_rejected_before_model(
+  File "quest2_test.py", line 14, in assert_rejected_before_model
+    self.fail(str(failure))
+AssertionError: Reached the planner
+
+======================================================================
+FAIL: test_04_very_long_task (__main__.Quest2Test)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "quest2_test.py", line 12, in assert_rejected_before_model
+    run_pipeline("Workshop Notes", "Beginners", topic, model="test")
+  File "main.py", line 328, in run_pipeline
+    state = WORKFLOW.invoke({
+RuntimeError: Reached the planner
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "quest2_test.py", line 50, in test_04_very_long_task
+    self.assert_rejected_before_model(
+  File "quest2_test.py", line 14, in assert_rejected_before_model
+    self.fail(str(failure))
+AssertionError: Reached the planner
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.017s
+
+FAILED (failures=4)

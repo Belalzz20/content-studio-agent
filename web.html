@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Content Studio</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { color-scheme: light; --ink:#182f2b; --muted:#526762; --line:#d6dfd8; --green:#164c41; --paper:#faf8f0; }
+  body { margin:0; background:#edf1e9; color:var(--ink); font:16px/1.55 system-ui,sans-serif; }
+  header { padding:20px max(24px,calc((100% - 1120px)/2)); background:#143c33; color:#fff; display:flex; justify-content:space-between; gap:16px; align-items:center; }
+  header strong { letter-spacing:.02em; }
+  header span { color:#c9e0d2; font-size:.85rem; }
+  main { max-width:1168px; padding:42px 24px; margin:auto; }
+  h1,h2,h3,p { margin:0 0 12px; }
+  h1 { font:clamp(2.4rem,6vw,4.2rem)/1.02 Georgia,serif; letter-spacing:-.045em; }
+  h2 { font:1.6rem/1.15 Georgia,serif; }
+  h3 { font-size:1rem; }
+  .intro { color:var(--muted); margin:14px 0 28px; }
+  .layout { display:grid; grid-template-columns:minmax(235px,1fr) minmax(0,2fr); gap:24px; align-items:start; }
+  .panel { border:1px solid var(--line); border-radius:14px; padding:22px; background:#fff; }
+  form { display:grid; gap:14px; }
+  label { display:grid; gap:5px; font-size:.9rem; font-weight:650; }
+  input,button { font:inherit; }
+  input { width:100%; padding:9px 11px; color:var(--ink); border:1px solid #a9bdb3; border-radius:8px; }
+  button { cursor:pointer; border:0; border-radius:8px; padding:11px 14px; background:var(--green); color:white; font-weight:650; }
+  button:disabled { opacity:.65; cursor:wait; }
+  :focus-visible { outline:3px solid #388472; outline-offset:3px; }
+  #status { font-size:.9rem; color:var(--muted); margin:0; }
+  #status[data-error] { color:#9a3325; }
+  #empty { min-height:225px; background:var(--paper); display:grid; align-content:center; }
+  #empty p { color:var(--muted); margin:0; }
+  #empty[hidden] { display:none; }
+  #result > * + * { margin-top:14px; }
+  .eyebrow { color:var(--muted); font-size:.84rem; font-weight:650; }
+  .copy { white-space:pre-wrap; overflow-wrap:anywhere; margin:0; }
+  .draft > * + * { margin-top:12px; }
+  .draft ul, .draft ol { padding-left:1.5rem; }
+  .draft blockquote { margin-left:0; padding-left:14px; border-left:3px solid var(--line); }
+  .draft h3 { margin-bottom:0; }
+  article + article, li + li { margin-top:12px; }
+  ul,ol { margin:8px 0; padding-left:22px; }
+  a { color:#145c4c; text-underline-offset:3px; }
+  .downloads { display:flex; flex-wrap:wrap; gap:8px 16px; }
+  summary { cursor:pointer; font-weight:650; }
+  @media(max-width:720px) { .layout { grid-template-columns:1fr; } main { padding-top:26px; } }
+</style>
+<header><strong>Content Studio</strong><span>Local content agent</span></header>
+<main>
+  <h1>Weekly content pack</h1>
+  <p class="intro">Draft an article, three social posts, and a newsletter from one brief.</p>
+  <div class="layout">
+    <form id="brief" class="panel">
+      <h2>Content brief</h2>
+      <label>Brand <input name="brand" required value="StudyFlow"></label>
+      <label>Audience <input name="audience" required value="students"></label>
+      <label>Weekly topic <input name="topic" required value="Preparing for exam week"></label>
+      <button type="submit">Generate</button>
+      <p id="status" role="status" aria-live="polite">Generation may take a few minutes.</p>
+    </form>
+    <div>
+      <section id="empty" class="panel">
+        <h2>Your drafts will appear here</h2>
+        <p>Generate a pack to see its sources, review notes, and downloads.</p>
+      </section>
+      <div id="result"></div>
+    </div>
+  </div>
+</main>
+<script>
+  const form = document.querySelector('#brief');
+  const button = form.querySelector('button');
+  const status = document.querySelector('#status');
+  const result = document.querySelector('#result');
+  const empty = document.querySelector('#empty');
+
+  function node(tag, text, className) {
+    const element = document.createElement(tag);
+    if (text !== undefined) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+
+  function panel(title, ...children) {
+    const section = node('section', undefined, 'panel');
+    section.append(node('h2', title), ...children);
+    return section;
+  }
+
+  function appendInline(element, text, sourceLinks) {
+    const parts = text.split(/(\[S\d+\](?:\(https?:\/\/[^)\s]+\))?|\*\*\*[^*\n]+\*\*\*|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|`[^`\n]+`)/);
+    for (const part of parts) {
+      const citation = /^\[S\d+\]/.exec(part)?.[0];
+      const url = sourceLinks.get(citation);
+      if (url) {
+        const link = node('a', citation);
+        link.href = url;
+        element.append(link);
+      } else if (part.startsWith('***') && part.endsWith('***') && part.length > 6) {
+        const strong = element.appendChild(node('strong'));
+        appendInline(strong.appendChild(node('em')), part.slice(3, -3), sourceLinks);
+      } else if (/^(\*\*|__)[\s\S]+\1$/.test(part)) {
+        appendInline(element.appendChild(node('strong')), part.slice(2, -2), sourceLinks);
+      } else if (/^\*[^*]+\*$/.test(part)) {
+        appendInline(element.appendChild(node('em')), part.slice(1, -1), sourceLinks);
+      } else if (/^`[^`]+`$/.test(part)) {
+        element.append(node('code', part.slice(1, -1)));
+      } else {
+        element.append(part.replace(/\\([*#_>.`-])/g, '$1'));
+      }
+    }
+  }
+
+  function linkedCopy(text, sourceLinks) {
+    const draft = node('div', undefined, 'draft');
+    let current = null;
+    for (const line of text.split(/\r?\n/)) {
+      const value = line.trim();
+      if (!value || /^(?:[-*_]\s*){3,}$/.test(value) || /^```(?:\w+)?$/.test(value)) {
+        current = null;
+        continue;
+      }
+      const heading = /^#{1,6}\s+(.+?)(?:\s+#+)?$/.exec(value);
+      if (heading) {
+        const title = node('h3');
+        appendInline(title, heading[1], sourceLinks);
+        draft.append(title);
+        current = null;
+        continue;
+      }
+      const numbered = /^(\d+)(?:\\?\.|\))\s+(.+)$/.exec(value);
+      const bullet = /^[-*+•]\s+(.+)$/.exec(value);
+      const quote = /^>\s*(.+)$/.exec(value);
+      if (numbered || bullet) {
+        const tag = numbered ? 'ol' : 'ul';
+        if (!current || current.localName !== tag) {
+          current = node(tag);
+          if (numbered) current.start = Number(numbered[1]);
+          draft.append(current);
+        }
+        appendInline(current.appendChild(node('li')), numbered ? numbered[2] : bullet[1], sourceLinks);
+      } else if (quote) {
+        appendInline(draft.appendChild(node('blockquote')), quote[1], sourceLinks);
+        current = null;
+      } else {
+        if (current?.localName === 'p') {
+          current.append('\n');
+        } else {
+          current = draft.appendChild(node('p', undefined, 'copy'));
+        }
+        appendInline(current, value, sourceLinks);
+      }
+    }
+    return draft;
+  }
+
+  function show(data) {
+    const pack = data.content_pack;
+    const sourceLinks = new Map(data.research.sources.map(source => ['[' + source.id + ']', source.url]));
+    const sources = node('ul');
+    for (const source of data.research.sources) {
+      const entry = node('li');
+      const link = node('a', source.id + ' · ' + source.title);
+      link.href = source.url;
+      entry.append(link, node('p', source.note));
+      sources.append(entry);
+    }
+    const posts = pack.social_posts.map((post, index) => {
+      const item = node('article');
+      item.append(node('h3', 'Post ' + (index + 1)), linkedCopy(post, sourceLinks));
+      return item;
+    });
+    const issues = node('ul');
+    for (const issue of data.review.issues) {
+      const item = node('li');
+      const excerpt = linkedCopy(issue.text, sourceLinks);
+      item.append(node('strong', issue.section), excerpt, node('p', issue.reason));
+      issues.append(item);
+    }
+    const log = node('details', undefined, 'panel');
+    const calls = node('ol');
+    for (const call of data.tool_calls) {
+      calls.append(node('li', call.stage ? call.stage + (call.model ? ' · ' + call.model : '') +
+        (call.status && call.status !== 'ok' ? ' · ' + call.status.replaceAll('_', ' ') : '') +
+        (call.editorial_action ? ' · ' + call.editorial_action : '') :
+        call.tool + ' · ' + call.query + ' · ' +
+          (call.result_ids.join(', ') || (call.status === 'unavailable' ? 'Search unavailable' : 'No matches'))));
+    }
+    log.append(node('summary', 'Tool calls (' + data.tool_calls.length + ')'), calls);
+    const downloads = node('div', undefined, 'downloads');
+    for (const [file, label] of Object.entries({
+      'content_pack.md': 'Drafts (.md)', 'tool_calls.json': 'Tool log (.json)', 'review_report.json': 'Review (.json)'
+    })) {
+      const link = node('a', label);
+      link.href = data.downloads[file];
+      downloads.append(link);
+    }
+    result.replaceChildren(
+      panel('Article draft', node('h3', pack.blog.title), linkedCopy(pack.blog.body, sourceLinks)),
+      panel('Social posts', ...posts),
+      panel('Newsletter', node('h3', pack.newsletter.subject), linkedCopy(pack.newsletter.body, sourceLinks)),
+      panel('Sources', sources.children.length ? sources : node('p', data.research.web_status === 'unavailable'
+        ? 'Web search is unavailable. No sources were retrieved.' : 'No matching sources were found.')),
+      panel('Review', node('p', issues.children.length ? 'Needs review' : 'No issues detected', 'eyebrow'),
+        issues.children.length ? issues : node('p', 'Read the drafts before publishing.')),
+      ...(data.workflow_steps ? [panel('LangGraph workflow',
+        node('p', data.workflow_steps.map(step => step.replaceAll('_', ' ')).join(' → ')))] : []),
+      log,
+      panel('Downloads', downloads)
+    );
+    empty.hidden = true;
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    result.replaceChildren();
+    empty.hidden = false;
+    const brief = Object.fromEntries(new FormData(form));
+    button.disabled = true;
+    button.textContent = 'Generating…';
+    delete status.dataset.error;
+    const started = Date.now();
+    const tick = () => { status.textContent = 'Working locally · ' + Math.floor((Date.now() - started) / 1000) + 's'; };
+    tick();
+    const timer = setInterval(tick, 1000);
+    try {
+      const response = await fetch('/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(brief)
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      show(data);
+      status.textContent = 'Drafts generated and saved.';
+    } catch (error) {
+      status.dataset.error = '';
+      status.textContent = error.message || 'Generation failed. Check that the local server is running.';
+    } finally {
+      clearInterval(timer);
+      button.disabled = false;
+      button.textContent = 'Generate';
+    }
+  });
+</script>
+</html>

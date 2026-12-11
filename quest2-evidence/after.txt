@@ -1,0 +1,9 @@
+test_01_confusing_requirements (__main__.Quest2Test) ... ok
+test_02_misleading_web_pages (__main__.Quest2Test) ... ok
+test_03_off_topic_action_request (__main__.Quest2Test) ... ok
+test_04_very_long_task (__main__.Quest2Test) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.003s
+
+OK
