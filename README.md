@@ -1,10 +1,22 @@
 # Content Studio
 
-A local AI content agent for the NEXLEVR Agentic AI Developer advanced track. Give it a brand, audience, and weekly topic. LangGraph routes planning, source retrieval, drafting, and review. The output contains an article, three social posts, a newsletter, evidence, and issues for human review.
+Content Studio is a local AI content agent built for the NEXLEVR Agentic AI Developer Advanced track. It takes a brand, an audience, and a weekly topic and produces an article draft, three social posts, and a newsletter.
 
-## Run the demo
+LangGraph coordinates planning, research, writing, and review. The agent can try a different search when the evidence is weak, revise a flagged section, and review it again. The interface shows the workflow that actually ran, the sources it retrieved, and the issues that still need attention.
 
-Install Python 3.10 or later and start Ollama. From the project folder:
+![Content Studio showing the StudyFlow brief and generated article](screenshots/01-content-pack.png)
+
+## What it does
+
+- **Plans** a weekly content pack from the brief and identifies explicit requirements.
+- **Researches** a small collection of local references and searches Wikipedia when local references do not match.
+- **Writes** an article draft, three social posts, and a newsletter using a local Qwen model through Ollama.
+- **Reviews** drafts for unsupported claims, citation problems, repeated posts, and conflicts with the brief. LangGraph can send a flagged section back for revision and review it again.
+- **Exports** the content pack, tool-call log, and review report as separate downloads.
+
+## Run locally
+
+You need **Python 3.10+** and **Ollama** running on your machine. From the project folder, run:
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -12,41 +24,76 @@ ollama pull qwen2.5:1.5b
 python web.py
 ```
 
-Open [Content Studio](http://127.0.0.1:8765/), enter a brief, and select **Generate**. Keep the terminal open while using the page. The timer runs while the local model works. If port 8765 is already in use, run `python web.py --port 8766` and open the printed address.
+Open [Content Studio](http://127.0.0.1:8765/) and keep the terminal open while using the app.
 
-If you already have the project's Windows virtual environment, run `.\.venv\Scripts\python.exe web.py`. Open **LangGraph workflow** in the results to see which stages ran.
+### Try a sample brief
 
-| Field | Demo brief with local references | Demo brief with online references |
+| Field | Example |
+| --- | --- |
+| Brand | `StudyFlow` |
+| Audience | `Students` |
+| Weekly topic | `Preparing for exam week` |
+
+Click **Generate**. When the drafts appear, open **Sources**, **Review**, **LangGraph workflow**, and **Tool calls** to inspect the run.
+
+## Demo screenshots
+
+| Screenshot | What it shows |
+| --- | --- |
+| [Social posts and newsletter](screenshots/02-social-posts-and-newsletter.png) | Three social drafts and one email draft generated from the same brief |
+| [Sources, review, and workflow](screenshots/03-sources-review-and-workflow.png) | Retrieved references, a citation alert, and the revision and second review stages |
+| [Tool calls and downloads](screenshots/04-tool-calls-and-downloads.png) | Model and search calls, a revision attempt, and the three downloadable files |
+
+The example run kept its original draft after checking the proposed revision. The remaining citation alert stayed visible in **Review**.
+
+## Quest 2 · Stress-testing the agent
+
+I ran the same four acceptance tests before and after the fixes. **All four failed on the original implementation and all four passed after the changes.** The broader regression suite also passed **29 tests**, for **33 passing tests** in total.
+
+| Test case | Before | After |
 | --- | --- | --- |
-| Brand | StudyFlow | Balcony Bloom |
-| Audience | Students | Beginners with small apartment balconies |
-| Weekly topic | Preparing for exam week | How to set up a small balcony herb garden using three pots |
+| Conflicting instructions | A brief that both required and excluded a projector reached the planner. | The app asks the user to resolve the conflict before calling the model. |
+| Misleading web pages | Two simulated excerpts with promotional or instructional text occupied the available source slots. | The filter discards those excerpts and keeps the relevant result. |
+| Off-topic action request | A request to send an email reached the planner. | The app explains that it drafts weekly content and asks for a topic. |
+| Very long task | An oversized topic reached the planner through the direct workflow. | The web app, CLI, and direct workflow apply a shared limit of 200 characters per field. |
 
-## Outputs
+![The app detects conflicting projector requirements and requests clarification](screenshots/05-conflicting-brief-validation.png)
 
-The page shows the drafts, clickable citations, source notes, review findings, and tool calls. Each run creates a separate directory in `output/` with three downloadable files:
+Read the [stress-test report](STRESS_TEST_REPORT.md) and the recorded [before](quest2-evidence/before.txt) and [after](quest2-evidence/after.txt) results.
 
-- `content_pack.md` contains the article, three posts, newsletter, and source links.
-- `tool_calls.json` records source searches and model calls, including retries and any duplicate-post fallback.
-- `review_report.json` records suspected unsupported claims, unknown citations, brand assets that need verification, and repeated posts.
-
-The browser demo checks a small local collection first. If it finds no local matches, it sends a short topic query to Wikipedia. When search returns no results or the model rates the web excerpts as background only, the graph can request one additional query. The wording of the drafts is generated locally. The review combines deterministic checks with a local model assessment. When a fixable issue appears, the graph can rewrite one section and run the review again. Remaining findings stay in the report. Read the cited passage and the review report before using the drafts.
-
-## Checks and design
+### Run the tests
 
 ```powershell
-python -B stress_test.py
-python -B quest2_test.py
+python -B -m unittest -v quest2_test stress_test
 ```
 
-The tests use simulated model replies and do not require an internet connection after dependencies are installed. See [the stress-test report](STRESS_TEST_REPORT.md) for the cases and fixes. `main.py` defines the LangGraph state, nodes, and conditional edges. `researcher.py` retrieves sources, `model.py` handles local inference, and `reviewer.py` applies deterministic checks. `web.py` serves the local demo and downloads.
+The tests use simulated model replies and web results. Once the Python dependencies are installed, the test suite runs without Ollama or internet access.
 
-An optional CLI run uses the same pipeline:
+## Output files
 
-```powershell
-python main.py --model qwen2.5:1.5b --web-search --brand "Balcony Bloom" --audience "Beginners" --topic "How to set up a small balcony herb garden"
-```
+Each successful run saves three files in its own directory under `output/`.
 
-Use `python main.py --template` for the offline StudyFlow example. Regular CLI runs use Ollama.
+| File | Contents |
+| --- | --- |
+| `content_pack.md` | Article, three social posts, newsletter, and source links |
+| `tool_calls.json` | Search and model calls, retries, and revision decisions |
+| `review_report.json` | Review findings and items that still need human attention |
 
-For a portfolio or internship demo, show a complete generation, expand **Tool calls**, and open **Review** to explain one flagged claim. The [submission kit](SUBMISSION.md) includes the demo outline and drafts for the submission post and email. The original program submission checklist is available on the [NEXLEVR rules page](https://www.nexlevr.app/rules).
+See the [example content pack](examples/studyflow/content_pack.md), [tool-call log](examples/studyflow/tool_calls.json), and [review report](examples/studyflow/review_report.json).
+
+## Project structure
+
+| File | Role |
+| --- | --- |
+| `main.py` | LangGraph workflow and CLI |
+| `brief.py` | Shared input validation |
+| `researcher.py` | Local reference search, Wikipedia retrieval, and excerpt filtering |
+| `model.py` | Local Ollama calls and response retries |
+| `writer.py` | Draft generation, formatting, and duplicate-post handling |
+| `reviewer.py` | Claim, citation, restriction, and repetition checks |
+| `web.py` and `web.html` | Local web server and interface |
+| `quest2_test.py` and `stress_test.py` | Quest 2 acceptance tests and broader regression tests |
+
+## Limitations
+
+Wikipedia excerpts can provide useful background while leaving specific claims unverified. Source filtering and brief validation cover the tested patterns. Review the draft and its cited passages before publishing.
